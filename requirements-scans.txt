@@ -1,0 +1,14 @@
+# Reads scanned papers. rapidocr itself is installed separately by the start file.
+colorlog
+numpy
+omegaconf
+opencv-python-headless
+Pillow
+PyYAML
+requests
+Shapely
+six
+tqdm
+pyclipper; python_version < "3.15"
+onnxruntime>=1.17; python_version < "3.15"
+openvino>=2025.0; python_version >= "3.15"

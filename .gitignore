@@ -1,0 +1,7 @@
+# Downloaded papers, scan results and the question database stay on your own computer
+data/
+*.db
+__pycache__/
+.pytest_cache/
+.venv/
+*.zip

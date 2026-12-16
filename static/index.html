@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Social Science priority questions</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<nav class="rail" aria-label="Chapters">
+  <h1>Social Science</h1>
+  <div class="classes" role="group" aria-label="Class"><button data-cls="10">Class 10</button><button data-cls="9">Class 9</button></div>
+  <p class="rail-note" id="rail-note"></p>
+  <button class="rail-link" id="open-papers">Papers and import</button>
+  <div id="chapters"></div>
+</nav>
+<main>
+  <section id="view-questions">
+    <form id="ask" role="search">
+      <label for="q">What do you want to practise?</label>
+      <div class="ask-row"><input id="q" autocomplete="off" placeholder="5 mark questions from Nationalism in India"><button>Show questions</button></div>
+    </form>
+    <div class="bar">
+      <p id="read" aria-live="polite"></p>
+      <div class="tools">
+        <label id="part-box" hidden>Book <select id="part"><option value="0">Both parts</option><option value="1">Part 1</option><option value="2">Part 2</option></select></label>
+        <label>Marks <select id="marks"><option value="0">Any</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+        <label class="tick"><input type="checkbox" id="hide-done"> Hide done</label>
+        <button class="quiet" id="print">Print list</button>
+      </div>
+    </div>
+    <p id="starter" class="notice" hidden></p>
+    <p class="key"><span class="on"></span> Asked in a CBSE exam that year <span class="on sample"></span> Only in a sample or school paper</p>
+    <ol id="list"></ol>
+    <button class="quiet" id="more" hidden>Show more</button>
+  </section>
+  <section id="view-papers" hidden>
+    <button class="quiet" id="back">Back to questions</button>
+    <h2>Papers</h2>
+    <p class="lead">More papers make the order more reliable. Board papers count most.</p>
+    <div id="job" role="status" aria-live="polite"></div>
+    <div id="log"></div>
+    <h3 id="src-title"></h3>
+    <p id="src-note"></p>
+    <form id="fetch"><div id="sources"></div><button>Fetch selected papers</button></form>
+    <h3>Upload a paper</h3>
+    <p>Use this for school and pre-board papers. English PDF, or a ZIP of PDFs.</p>
+    <form id="upload">
+      <label>File <input type="file" name="file" accept=".pdf,.zip" required></label>
+      <label>Exam year <input type="number" name="year" min="2015" max="2027" value="2026" required></label>
+      <label>Type <select name="kind"><option value="upload">School or pre-board</option><option value="board">CBSE board exam</option><option value="second">CBSE second or compartment</option><option value="sample">CBSE sample paper</option></select></label>
+      <label>School name <input name="school" maxlength="80" placeholder="Optional"></label>
+      <button>Upload paper</button>
+    </form>
+    <div id="check"></div>
+    <h3>How well does the order work?</h3>
+    <p id="test"></p>
+    <h3>Papers in use</h3>
+    <div id="papers"></div>
+  </section>
+</main>
+<script src="/static/app.js"></script>
+</body>
+</html>
