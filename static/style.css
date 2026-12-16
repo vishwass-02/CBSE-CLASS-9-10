@@ -81,3 +81,5 @@ li.isdone .ques{color:var(--soft);text-decoration:line-through;text-decoration-t
  .years span{width:2.4rem}
 }
 @media print{.rail,#ask,.tools,.notice,details,.donebox,#more{display:none!important}body{display:block}main{padding:0}#list>li{break-inside:avoid;padding:.5rem 0}.ques{font-size:1rem}.rank,.years span.on{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+
+.hosted .local{display:none}

@@ -41,6 +41,12 @@ There is no board exam and no past paper for the new book, so the order works di
 hours decide how many marks each chapter is worth. Practice papers decide how those marks spread over its
 topics. Papers you upload from your own school count double. Topics are in `syllabus9.py`.
 
+## The web copy
+
+`public/` is a read-only copy for Vercel with no server behind it. It shows the order, where each topic was asked
+and practice questions, with links to the original papers instead of their text. To refresh it after importing
+papers, run `python export.py` and push the change.
+
 ## Tests
 
 `pip install pytest reportlab pillow httpx` then `python -m pytest tests`

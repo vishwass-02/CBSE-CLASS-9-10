@@ -1,7 +1,8 @@
 const $ = s => document.querySelector(s);
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter(k => k != null)); return n; };
 const cls = s => s.split(" ")[0];
-const api = async (url, opt) => { const r = await fetch(url, opt); const j = await r.json(); if (!r.ok) throw new Error(j.detail || "That did not work."); return j; };
+const hosted = !!window.HOSTED_API;        // the read-only copy on the web
+const api = window.HOSTED_API || (async (url, opt) => { const r = await fetch(url, opt); const j = await r.json(); if (!r.ok) throw new Error(j.detail || "That did not work."); return j; });
 const post = (url, body) => api(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 const KIND = { board: "board exam", second: "second or compartment exam", sample: "sample paper", upload: "school paper", practice: "practice paper" };
 const saved = (() => { try { return localStorage.getItem("cls"); } catch { return null; } })();
@@ -75,7 +76,9 @@ function more(t, lead) {
   const ans = q => q.answer ? el("div", { className: "answer" }, el("strong", { textContent: "CBSE marking scheme" }), "\n" + q.answer) : null;
   const items = t.questions.slice(1).map(q => el("li", {}, q.text, el("small", {}, `${q.marks} mark${q.marks > 1 ? "s" : ""}, ${q.school || KIND[q.kind]} ${q.year} `, link(q)), ans(q)));
   if (lead) items.push(el("li", {}, t.practice, el("small", { textContent: "Practice question" })));
-  const seen = t.labels.map(q => el("li", {}, q.text, el("small", {}, `${q.marks} mark${q.marks > 1 ? "s" : ""}, question ${q.qno}, ${q.title.toLowerCase()} `, link(q))));
+  const mk = q => `${q.marks} mark${q.marks > 1 ? "s" : ""}`;
+  const seen = hosted ? [...t.labels.reduce((m, q) => m.set(q.title, [...(m.get(q.title) || []), q]), new Map())].map(([title, qs]) => el("li", {}, title, el("small", {}, qs.map(q => `${q.where ? q.where + ", " : ""}question ${q.qno} (${mk(q)})`).join("; ") + ". ", link(qs[0]))))
+    : t.labels.map(q => el("li", {}, q.text, el("small", {}, `${mk(q)}, question ${q.qno}, ${q.title.toLowerCase()} `, link(q))));
   return el("details", {}, el("summary", { textContent: lead ? `${items.length} more question${items.length === 1 ? "" : "s"}${lead.answer ? ", answer" : ""} and the reasons` : "Where it was asked, and the reasons" }),
     lead ? ans(lead) : null, lead ? el("p", {}, link(lead)) : null, why, el("ul", { className: "more-q" }, ...items, ...seen));
 }
@@ -90,7 +93,7 @@ async function drawPapers() {
   const t = info.test;
   $("#test").textContent = t ? `We hid the ${t.years.map(y => y.year).join(", ")} ${KIND[t.kind]} papers one year at a time and ranked topics using only older papers. The top ${t.top} of ${t.pool} topics covered ${t.share}% of the marks in a question paper on average (${t.years.map(y => `${y.year}: ${y.share}%`).join(", ")}). Picking ${t.top} topics at random covers about ${t.chance}%. Use this to decide what to study first, not what to skip.` : state.cls === 9 ? "This can't be tested for Class 9 yet, because no past exams exist for the new book. The order uses CBSE's teaching hours for each chapter, then how often practice papers ask each topic. Treat it as a study plan, not a forecast." : "Add papers from at least two years to test the order.";
   $("#papers").replaceChildren(...info.papers.map(p => el("div", { className: "pap" }, el("strong", { textContent: p.title }),
-    p.starter ? null : el("button", { className: "quiet", textContent: "Remove", onclick: async () => { if (confirm(`Remove ${p.title} from this app?`)) { await api(`/api/papers/${encodeURIComponent(p.id)}`, { method: "DELETE" }); drawPapers(); } } }),
+    hosted ? el("a", { href: p.url, target: "_blank", rel: "noreferrer", textContent: "Open" }) : p.starter ? null : el("button", { className: "quiet", textContent: "Remove", onclick: async () => { if (confirm(`Remove ${p.title} from this app?`)) { await api(`/api/papers/${encodeURIComponent(p.id)}`, { method: "DELETE" }); drawPapers(); } } }),
     el("small", { textContent: p.starter ? `${p.n} topics only. Fetch it to get the questions.` : `${p.n} questions from ${p.sets} set${p.sets > 1 ? "s" : ""}${p.hidden ? `, ${p.hidden} hidden because they are outside the 2027 board syllabus` : ""}. ${p.note || ""}` }))));
   const q = info.to_check ? await api("/api/check?cls=" + state.cls) : [];
   const opts = () => [el("option", { value: "", textContent: "Choose a topic" }), ...info.chapters.map(c => el("optgroup", { label: c.name }, ...info.topics.filter(x => x.chapter === c.code).map(x => el("option", { value: x.id, textContent: x.name }))))];
@@ -119,4 +122,8 @@ $("#part").onchange = () => show();
 $("#marks").onchange = () => show(); $("#hide-done").onchange = draw;
 $("#more").onclick = () => { state.shown += 25; draw(); };
 $("#print").onclick = () => print(); $("#open-papers").onclick = papersView; $("#back").onclick = show;
+if (hosted) {
+  $("#open-papers").textContent = $("#view-papers h2").textContent = "How this works";
+  $("#view-papers .lead").textContent = "Topics are ordered by the marks each one is likely to carry in a question paper. The questions shown are practice questions written for this site. For the questions that were really asked, open the original papers linked under each topic. This site is not connected to CBSE, NCERT or Tiwari Academy.";
+}
 show();
