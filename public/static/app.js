@@ -47,11 +47,11 @@ function draw() {
   const what = [r.type && r.type !== "mcq" ? r.type : "", r.type === "mcq" ? "multiple choice" : ""].filter(Boolean).join(" ");
   const from = r.chapters.length ? r.chapters.join(" and ") : r.subject || (r.words.length ? `matches for “${r.words.join(" ")}”` : "the whole syllabus");
   const code = state.chapter || (r.chapters.length === 1 ? info.chapters.find(c => c.name === r.chapters[0])?.code : ""), L = lessonData[state.cls].lessons[code];
-  const has = !!L && (L.one.length || L.three.length || L.five.length || L.maps.length), lesson = !!has && state.tab === "lesson";
+  const has = !!L && (L.one.length || L.three.length || L.five.length || L.case.length || L.maps.length), lesson = !!has && state.tab === "lesson";
   $("#tip").hidden = !!code; $("#tabs").hidden = !has; $("#lesson").hidden = !lesson; $("#ans-box").hidden = !lesson; $("#done-box").hidden = lesson;
   $("#list").hidden = lesson; document.querySelector(".key").hidden = lesson || state.cls === 9;
   document.querySelectorAll("#tabs button").forEach(b => b.setAttribute("aria-pressed", (b.dataset.tab === "lesson") === lesson));
-  if (lesson) { $("#more").hidden = true; drawLesson(L, r.chapters[0], r.marks); return; }
+  if (lesson) { $("#more").hidden = true; drawLesson(L, r.chapters[0], r.marks || (r.type === "source" ? 4 : 0)); return; }
   $("#read").textContent = state.note || `${list.length} ${what} topic${list.length === 1 ? "" : "s"} from ${from}${r.marks ? ` for ${r.marks} mark${r.marks > 1 ? "s" : ""}` : ""}, most important first`.replace(/\s+/g, " ");
   $("#list").replaceChildren(...list.slice(0, state.shown).map((t, i) => row(t, i + 1)));
   $("#more").hidden = list.length <= state.shown;
@@ -65,9 +65,11 @@ function drawLesson(L, name, marks) {
   sec(1, "1 mark questions", L.one.map(x => qa(x.q, el("p", { className: "short", textContent: x.a }))));
   sec(3, "3 mark questions", L.three.map(x => qa(x.q, points(x.points))));
   sec(5, "5 mark questions", L.five.map(x => qa(x.q, points(x.points))));
+  sec(4, "Case-based questions (4 marks)", L.case.map(x => el("li", { className: "case" }, el("h4", { textContent: x.title }), el("p", { className: "passage", textContent: x.text }),
+    ...x.parts.map((p, i) => el("details", { className: "qa", open }, el("summary", { textContent: `(${"abc"[i]}) ${p.q} (${p.marks} mark${p.marks > 1 ? "s" : ""})` }), p.points.length > 1 ? points(p.points) : el("p", { className: "short", textContent: p.points[0] }))))));
   if (L.maps.length && (!marks || marks === 2 || marks === 3)) parts.push(el("h3", { textContent: "Map work" }), el("p", { textContent: d.map_note }), ...L.maps.map(i => mapBlock(d, d.maps[i], open)));
-  const n = L.one.length + L.three.length + L.five.length;
-  $("#read").textContent = parts.length ? `${name}: ${marks ? `${marks} mark questions` : [n ? `${n} questions` : "", L.maps.length ? "map work" : ""].filter(Boolean).join(" and ")} with answers` : `No ${marks} mark questions here. Choose 1, 3 or 5 marks, or see the past paper order.`;
+  const n = L.one.length + L.three.length + L.five.length + L.case.length;
+  $("#read").textContent = parts.length ? `${name}: ${marks ? `${marks} mark questions` : [n ? `${n} questions` : "", L.maps.length ? "map work" : ""].filter(Boolean).join(" and ")} with answers` : `No ${marks} mark questions here. Choose 1, 3, 4 or 5 marks, or see the past paper order.`;
   $("#lesson").replaceChildren(...parts);
 }
 
@@ -151,7 +153,7 @@ const fail = e => $("#log").replaceChildren(el("p", { className: "bad", textCont
 $("#fetch").onsubmit = async e => { e.preventDefault(); try { await post("/api/fetch", { ids: [...document.querySelectorAll("#sources input:checked")].map(i => i.value) }); scrollTo(0, 0); poll(); } catch (x) { fail(x); scrollTo(0, 0); } };
 $("#upload").onsubmit = async e => { e.preventDefault(); try { await api("/api/upload", { method: "POST", body: (() => { const f = new FormData(e.target); f.append("cls", state.cls); return f; })() }); scrollTo(0, 0); poll(); } catch (x) { fail(x); scrollTo(0, 0); } };
 $("#ask").onsubmit = e => { e.preventDefault(); state.subject = state.chapter = ""; state.shown = 25; $("#marks").value = "0"; show(); };
-document.querySelectorAll(".classes button").forEach(b => b.onclick = () => { state = { ...state, cls: +b.dataset.cls, subject: "", chapter: "", shown: 25 }; try { localStorage.setItem("cls", state.cls); } catch {} $("#q").value = ""; $("#marks").value = "0"; if ($("#view-papers").hidden) show(); else drawPapers(); });
+document.querySelectorAll(".classes button").forEach(b => b.onclick = () => { state = { ...state, cls: +b.dataset.cls, subject: "", chapter: "", shown: 25 }; try { localStorage.setItem("cls", state.cls); } catch {} $("#q").value = ""; $("#marks").value = "0"; if ($("#view-papers").hidden) { show(); scrollTo(0, 0); } else drawPapers(); });
 document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => { state.tab = b.dataset.tab; draw(); });
 $("#show-ans").onchange = () => document.querySelectorAll("#lesson .qa").forEach(d => d.open = $("#show-ans").checked);
 $("#part").onchange = () => show();

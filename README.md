@@ -43,8 +43,8 @@ topics. Papers you upload from your own school count double. Topics are in `syll
 
 ## Lesson questions and answers
 
-Every lesson has 1, 3 and 5 mark questions with model answers, and numbered maps where the lesson has map work.
-They were written for this app and are in `lessons10.py`, `lessons9.py` and `maps.py`. An answer has one point per
+Every lesson has 1, 3 and 5 mark questions and two 4-mark case-based questions with model answers, and numbered maps where the lesson has map work.
+They were written for this app and are in `lessons10.py`, `lessons9.py`, `cases.py` and `maps.py`. An answer has one point per
 mark. The India outline is from Natural Earth (public domain).
 
 ## The web copy

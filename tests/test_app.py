@@ -117,6 +117,10 @@ def test_lessons():
             if "map work" in ch["name"]: assert L["maps"]; continue
             assert len(L["one"]) >= 5 and L["three"] and L["five"], ch["name"]
             assert all(len(q["points"]) == q["marks"] and q["q"] for q in L["three"] + L["five"])
+            assert len(L["case"]) == 2, ch["name"]
+            for x in L["case"]:
+                assert [p["marks"] for p in x["parts"]] == [1, 1, 2] and all(len(p["points"]) == p["marks"] for p in x["parts"])
+                assert 40 <= len(x["text"].split()) <= 120
         for g in d["maps"]:
             assert all(0 < p[k] < 620 for p in g["places"] for k in ("x", "y", "bx", "by"))
     r = c.get("/api/questions").json()["results"]

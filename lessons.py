@@ -1,5 +1,5 @@
 """Puts the lesson-wise questions, answers and maps together for both classes."""
-import lessons9, lessons10, maps
+import cases, lessons9, lessons10, maps
 from syllabus import CHAPTERS, TOPICS
 
 
@@ -21,7 +21,7 @@ def build(cls, order=()):
     """order: topic ids from most to least important, used to sort each lesson's questions."""
     mod, place = (lessons9 if cls == 9 else lessons10), {t: i for i, t in enumerate(order)}
     groups = maps.groups(cls)
-    out = {}
+    out, case = {}, cases.cases()
     for code, ch in CHAPTERS.items():
         if ch["cls"] != cls:
             continue
@@ -33,6 +33,6 @@ def build(cls, order=()):
             if c == code:
                 extra.append(dict(q=q, marks=int(marks), points=[p.strip() for p in points.split(" ; ")], topic=None))
         qs += extra
-        out[code] = dict(one=one, three=[q for q in qs if q["marks"] == 3], five=[q for q in qs if q["marks"] == 5],
+        out[code] = dict(one=one, three=[q for q in qs if q["marks"] == 3], five=[q for q in qs if q["marks"] == 5], case=case.get(code, []),
                          maps=[i for i, g in enumerate(groups) if code in g["chapters"]])
     return dict(lessons=out, maps=groups, outline=maps.outline(), size=[maps.W, maps.H], map_note=maps.NOTE[cls])
