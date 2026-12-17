@@ -41,6 +41,12 @@ There is no board exam and no past paper for the new book, so the order works di
 hours decide how many marks each chapter is worth. Practice papers decide how those marks spread over its
 topics. Papers you upload from your own school count double. Topics are in `syllabus9.py`.
 
+## Lesson questions and answers
+
+Every lesson has 1, 3 and 5 mark questions with model answers, and numbered maps where the lesson has map work.
+They were written for this app and are in `lessons10.py`, `lessons9.py` and `maps.py`. An answer has one point per
+mark. The India outline is from Natural Earth (public domain).
+
 ## The web copy
 
 `public/` is a read-only copy for Vercel with no server behind it. It shows the order, where each topic was asked

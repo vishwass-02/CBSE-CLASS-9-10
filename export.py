@@ -7,7 +7,7 @@ their files instead. Run `python export.py` after importing papers, then commit 
 import json, re, shutil
 from app import db, ranked_topics, overview, ROOT, FILLER, SUBJECT_WORDS
 from syllabus import CHAPTERS, TOPICS
-import paper_parser
+import lessons, paper_parser
 
 
 def asked_rows(c, cls):
@@ -36,12 +36,15 @@ def build():
             for t in topics:
                 usual = TOPICS[t["topic"]]["marks"]
                 t.pop("raw")
+                model = lessons.ANSWERS.get(t["topic"])
+                if model:
+                    t.update(practice=model["q"], answer=model)
                 t.update(questions=[], labels=asked.get(t["topic"], []), keywords=TOPICS[t["topic"]]["keywords"], usual=usual,
                          usual_type="map" if "map-" in t["topic"] else paper_parser.qtype("", usual))
             o = overview(cls)
             papers = [dict(id=p["id"], title=p["title"], n=p["n"], sets=p["sets"], url=p["url"], starter=p["starter"]) for p in o["papers"] if p["kind"] != "upload"]
             chapters = [dict(ch, names=sorted({CHAPTERS[ch["code"]]["name"].lower(), *CHAPTERS[ch["code"]]["names"]})) for ch in o["chapters"]]
-            data["classes"][cls] = dict(topics=topics, overview=dict(subjects=o["subjects"], chapters=chapters, topics=[], papers=papers,
+            data["classes"][cls] = dict(lessons=lessons.build(cls, [t["topic"] for t in topics]), topics=topics, overview=dict(subjects=o["subjects"], chapters=chapters, topics=[], papers=papers,
                                         sources=[], to_check=0, exam_year=o["exam_year"], test=o["test"], cls=cls))
     out = ROOT / "public"
     (out / "static").mkdir(parents=True, exist_ok=True)

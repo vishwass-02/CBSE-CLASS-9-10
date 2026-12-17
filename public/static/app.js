@@ -6,7 +6,8 @@ const api = window.HOSTED_API || (async (url, opt) => { const r = await fetch(ur
 const post = (url, body) => api(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 const KIND = { board: "board exam", second: "second or compartment exam", sample: "sample paper", upload: "school paper", practice: "practice paper" };
 const saved = (() => { try { return localStorage.getItem("cls"); } catch { return null; } })();
-let state = { cls: saved === "9" ? 9 : 10, subject: "", chapter: "", shown: 25, results: [] }, info;
+let state = { cls: saved === "9" ? 9 : 10, subject: "", chapter: "", shown: 25, results: [], tab: "lesson" }, info;
+const lessonData = {};
 
 async function overview() {
   info = await api("/api/overview?cls=" + state.cls);
@@ -22,7 +23,7 @@ async function overview() {
   const nine = state.cls === 9;
   document.querySelectorAll(".classes button").forEach(b => b.setAttribute("aria-pressed", +b.dataset.cls === state.cls));
   $("#rail-note").textContent = nine ? "New book, 2026-27 school exams" : "For the 2027 board exam";
-  $("#part-box").hidden = !nine; document.querySelector(".key").hidden = nine;
+  $("#part-box").hidden = !nine;
   $("#q").placeholder = nine ? "5 mark questions from Democracy" : "5 mark questions from Nationalism in India";
   $("#src-title").textContent = nine ? "Practice papers for the new book" : "Official CBSE papers";
   $("#src-note").textContent = nine ? "Class 9 has no board exam, and older papers follow the old books. These are practice papers from Tiwari Academy, not past exams. Papers from your school count double, so upload any you can get." : "Downloads straight from the CBSE websites to this computer. Scanned papers can take several minutes each.";
@@ -37,16 +38,48 @@ async function show() {
   const p = new URLSearchParams({ q: $("#q").value, subject: state.subject, chapter: state.chapter, marks: $("#marks").value, cls: state.cls, part: state.cls === 9 ? $("#part").value : 0 });
   const d = await api("/api/questions?" + p);
   state.results = d.results; state.note = d.note; state.read = d.read;
-  draw(); overview();
+  lessonData[state.cls] ??= await api("/api/lessons?cls=" + state.cls);
+  await overview(); draw();
 }
 
 function draw() {
   const r = state.read, list = state.results.filter(t => !($("#hide-done").checked && t.done));
   const what = [r.type && r.type !== "mcq" ? r.type : "", r.type === "mcq" ? "multiple choice" : ""].filter(Boolean).join(" ");
   const from = r.chapters.length ? r.chapters.join(" and ") : r.subject || (r.words.length ? `matches for “${r.words.join(" ")}”` : "the whole syllabus");
+  const code = state.chapter || (r.chapters.length === 1 ? info.chapters.find(c => c.name === r.chapters[0])?.code : ""), L = lessonData[state.cls].lessons[code];
+  const has = !!L && (L.one.length || L.three.length || L.five.length || L.maps.length), lesson = !!has && state.tab === "lesson";
+  $("#tip").hidden = !!code; $("#tabs").hidden = !has; $("#lesson").hidden = !lesson; $("#ans-box").hidden = !lesson; $("#done-box").hidden = lesson;
+  $("#list").hidden = lesson; document.querySelector(".key").hidden = lesson || state.cls === 9;
+  document.querySelectorAll("#tabs button").forEach(b => b.setAttribute("aria-pressed", (b.dataset.tab === "lesson") === lesson));
+  if (lesson) { $("#more").hidden = true; drawLesson(L, r.chapters[0], r.marks); return; }
   $("#read").textContent = state.note || `${list.length} ${what} topic${list.length === 1 ? "" : "s"} from ${from}${r.marks ? ` for ${r.marks} mark${r.marks > 1 ? "s" : ""}` : ""}, most important first`.replace(/\s+/g, " ");
   $("#list").replaceChildren(...list.slice(0, state.shown).map((t, i) => row(t, i + 1)));
   $("#more").hidden = list.length <= state.shown;
+}
+
+function drawLesson(L, name, marks) {
+  const open = $("#show-ans").checked, d = lessonData[state.cls], parts = [];
+  const qa = (q, body) => el("li", {}, el("details", { className: "qa", open }, el("summary", { textContent: q }), body));
+  const points = p => el("ol", { className: "points" }, ...p.map(x => el("li", { textContent: x })));
+  const sec = (m, title, items) => { if (items.length && (!marks || marks === m)) parts.push(el("h3", { textContent: title }), el("ol", { className: "qas" }, ...items)); };
+  sec(1, "1 mark questions", L.one.map(x => qa(x.q, el("p", { className: "short", textContent: x.a }))));
+  sec(3, "3 mark questions", L.three.map(x => qa(x.q, points(x.points))));
+  sec(5, "5 mark questions", L.five.map(x => qa(x.q, points(x.points))));
+  if (L.maps.length && (!marks || marks === 2 || marks === 3)) parts.push(el("h3", { textContent: "Map work" }), el("p", { textContent: d.map_note }), ...L.maps.map(i => mapBlock(d, d.maps[i], open)));
+  const n = L.one.length + L.three.length + L.five.length;
+  $("#read").textContent = parts.length ? `${name}: ${marks ? `${marks} mark questions` : [n ? `${n} questions` : "", L.maps.length ? "map work" : ""].filter(Boolean).join(" and ")} with answers` : `No ${marks} mark questions here. Choose 1, 3 or 5 marks, or see the past paper order.`;
+  $("#lesson").replaceChildren(...parts);
+}
+
+function mapBlock(d, g, open) {
+  const ns = "http://www.w3.org/2000/svg", [w, h] = d.size;
+  const s = (tag, at, text) => { const n = document.createElementNS(ns, tag); for (const k in at) n.setAttribute(k, at[k]); if (text != null) n.textContent = text; return n; };
+  const svg = s("svg", { viewBox: `0 0 ${w} ${h}`, role: "img", "aria-label": `Outline map of India: ${g.title}` });
+  svg.append(s("path", { d: d.outline, class: "land" }));
+  g.places.forEach(p => svg.append(s("line", { x1: p.x, y1: p.y, x2: p.bx, y2: p.by, class: "lead" })));
+  g.places.forEach((p, i) => svg.append(s("circle", { cx: p.x, cy: p.y, r: 3.5, class: "dot" }), s("circle", { cx: p.bx, cy: p.by, r: 11, class: "bub" }), s("text", { x: p.bx, y: p.by + 4.5 }, i + 1)));
+  return el("section", { className: "mapwork" }, el("h4", { textContent: g.title }), el("div", { className: "mapgrid" }, svg,
+    el("details", { className: "qa", open }, el("summary", { textContent: "Names of the numbered places" }), el("ol", { className: "places" }, ...g.places.map(p => el("li", {}, el("strong", { textContent: p.name }), ". " + p.note + "."))))));
 }
 
 const exam = (t, y) => t.asked.some(a => a.year === y && (a.kind === "board" || a.kind === "second"));
@@ -75,12 +108,13 @@ function more(t, lead) {
   const link = q => q.url ? el("a", { href: q.url, target: "_blank", rel: "noreferrer", textContent: "Open paper" }) : null;
   const ans = q => q.answer ? el("div", { className: "answer" }, el("strong", { textContent: "CBSE marking scheme" }), "\n" + q.answer) : null;
   const items = t.questions.slice(1).map(q => el("li", {}, q.text, el("small", {}, `${q.marks} mark${q.marks > 1 ? "s" : ""}, ${q.school || KIND[q.kind]} ${q.year} `, link(q)), ans(q)));
-  if (lead) items.push(el("li", {}, t.practice, el("small", { textContent: "Practice question" })));
+  const model = t.answer ? el("div", { className: "answer" }, el("strong", { textContent: "Answer" }), el("ol", { className: "points" }, ...t.answer.points.map(x => el("li", { textContent: x })))) : null;
+  if (lead) items.push(el("li", {}, t.practice, el("small", { textContent: "Practice question" }), model));
   const mk = q => `${q.marks} mark${q.marks > 1 ? "s" : ""}`;
   const seen = hosted ? [...t.labels.reduce((m, q) => m.set(q.title, [...(m.get(q.title) || []), q]), new Map())].map(([title, qs]) => el("li", {}, title, el("small", {}, qs.map(q => `${q.where ? q.where + ", " : ""}question ${q.qno} (${mk(q)})`).join("; ") + ". ", link(qs[0]))))
     : t.labels.map(q => el("li", {}, q.text, el("small", {}, `${mk(q)}, question ${q.qno}, ${q.title.toLowerCase()} `, link(q))));
-  return el("details", {}, el("summary", { textContent: lead ? `${items.length} more question${items.length === 1 ? "" : "s"}${lead.answer ? ", answer" : ""} and the reasons` : "Where it was asked, and the reasons" }),
-    lead ? ans(lead) : null, lead ? el("p", {}, link(lead)) : null, why, el("ul", { className: "more-q" }, ...items, ...seen));
+  return el("details", {}, el("summary", { textContent: lead ? `${items.length} more question${items.length === 1 ? "" : "s"}${lead.answer ? ", CBSE answer" : ""}${t.answer ? ", a model answer" : ""} and the reasons` : (t.answer ? "Answer, where it was asked, and the reasons" : "Where it was asked, and the reasons") }),
+    lead ? ans(lead) : model, lead ? el("p", {}, link(lead)) : null, why, el("ul", { className: "more-q" }, ...items, ...seen));
 }
 
 async function papersView() {
@@ -118,6 +152,8 @@ $("#fetch").onsubmit = async e => { e.preventDefault(); try { await post("/api/f
 $("#upload").onsubmit = async e => { e.preventDefault(); try { await api("/api/upload", { method: "POST", body: (() => { const f = new FormData(e.target); f.append("cls", state.cls); return f; })() }); scrollTo(0, 0); poll(); } catch (x) { fail(x); scrollTo(0, 0); } };
 $("#ask").onsubmit = e => { e.preventDefault(); state.subject = state.chapter = ""; state.shown = 25; $("#marks").value = "0"; show(); };
 document.querySelectorAll(".classes button").forEach(b => b.onclick = () => { state = { ...state, cls: +b.dataset.cls, subject: "", chapter: "", shown: 25 }; try { localStorage.setItem("cls", state.cls); } catch {} $("#q").value = ""; $("#marks").value = "0"; if ($("#view-papers").hidden) show(); else drawPapers(); });
+document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => { state.tab = b.dataset.tab; draw(); });
+$("#show-ans").onchange = () => document.querySelectorAll("#lesson .qa").forEach(d => d.open = $("#show-ans").checked);
 $("#part").onchange = () => show();
 $("#marks").onchange = () => show(); $("#hide-done").onchange = draw;
 $("#more").onclick = () => { state.shown += 25; draw(); };

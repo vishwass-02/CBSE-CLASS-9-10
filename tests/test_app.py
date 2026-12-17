@@ -108,6 +108,20 @@ def test_class9():
     c.post("/api/upload", files={"file": ("s.pdf", paper())}, data={"year": 2026, "kind": "upload", "school": "Test", "cls": 9}); assert wait()["log"][0]["ok"]
     assert [p["cls"] for p in c.get("/api/overview", params={"cls": 9}).json()["papers"]] == [9]
 
+def test_lessons():
+    for cls in (9, 10):
+        d = c.get("/api/lessons", params={"cls": cls}).json()
+        for ch in c.get("/api/overview", params={"cls": cls}).json()["chapters"]:
+            L = d["lessons"][ch["code"]]
+            if not ch["board"]: continue
+            if "map work" in ch["name"]: assert L["maps"]; continue
+            assert len(L["one"]) >= 5 and L["three"] and L["five"], ch["name"]
+            assert all(len(q["points"]) == q["marks"] and q["q"] for q in L["three"] + L["five"])
+        for g in d["maps"]:
+            assert all(0 < p[k] < 620 for p in g["places"] for k in ("x", "y", "bx", "by"))
+    r = c.get("/api/questions").json()["results"]
+    assert all(x["answer"]["points"] for x in r if not x["topic"].startswith("map-"))
+
 def test_other_sites_blocked():
     assert c.post("/api/fetch", json={"ids": []}, headers={"origin": "https://evil.example"}).status_code == 403
     with pytest.raises(ValueError): A.download("https://evil.example/a.pdf", 10)

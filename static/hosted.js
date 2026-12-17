@@ -46,6 +46,7 @@
     const d = await data, u = new URL(url, location.origin);
     if (u.pathname === "/api/questions") return questions(u.searchParams, d);
     if (u.pathname === "/api/overview") return d.classes[u.searchParams.get("cls") || 10].overview;
+    if (u.pathname === "/api/lessons") return d.classes[u.searchParams.get("cls") || 10].lessons;
     if (u.pathname === "/api/job") return { running: false, log: [] };
     const m = u.pathname.match(/^\/api\/topics\/(.+)\/done$/);
     if (m) { const rest = store.get().filter(x => x !== m[1]); store.set(JSON.parse(opt.body).done ? [...rest, m[1]] : rest); return { ok: true }; }

@@ -7,7 +7,7 @@ from fastapi import FastAPI, UploadFile, File, Form, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
-import starter, ranker, paper_parser
+import starter, ranker, paper_parser, lessons
 from sources import SOURCES, BY_ID, ALLOWED_HOSTS
 from syllabus import CHAPTERS, TOPICS, SUBJECTS, CURRICULUM
 
@@ -167,6 +167,9 @@ def questions(q: str = "", subject: str = "", chapter: str = "", marks: int = 0,
             seen.add(key)
             row = {k: x[k] for k in ("id", "text", "marks", "type", "year", "kind", "title", "url", "qno", "answer", "school", "checked", "conf")}
             (labels if x["starter"] else real).append(row)
+        model = lessons.ANSWERS.get(t["topic"])
+        if model:
+            t.update(practice=model["q"], answer=model)
         t.update(questions=real, labels=labels, done=t["topic"] in done)
         out.append(t)
     note = ""
@@ -178,6 +181,14 @@ def questions(q: str = "", subject: str = "", chapter: str = "", marks: int = 0,
     return dict(read=dict(chapters=[CHAPTERS[x]["name"] for x in chapters], subject=subject, marks=marks,
                           type=type, limit=u["limit"], words=u["words"]),
                 results=out[:u["limit"]] if u["limit"] else out, note=note)
+
+
+@app.get("/api/lessons")
+def lesson_list(cls: int = 10):
+    if cls not in (9, 10): raise HTTPException(400, "Choose Class 9 or 10.")
+    with db() as c:
+        order = [t["topic"] for t in ranked_topics(c, cls)]
+    return lessons.build(cls, order)
 
 
 @app.get("/api/overview")

@@ -25,10 +25,14 @@
       <div class="tools">
         <label id="part-box" hidden>Book <select id="part"><option value="0">Both parts</option><option value="1">Part 1</option><option value="2">Part 2</option></select></label>
         <label>Marks <select id="marks"><option value="0">Any</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
-        <label class="tick"><input type="checkbox" id="hide-done"> Hide done</label>
+        <label class="tick" id="done-box"><input type="checkbox" id="hide-done"> Hide done</label>
+        <label class="tick" id="ans-box" hidden><input type="checkbox" id="show-ans" checked> Show answers</label>
         <button class="quiet" id="print">Print list</button>
       </div>
     </div>
+    <p id="tip" class="notice">Pick a lesson from the list to get its 1, 3 and 5 mark questions with answers, and its map work.</p>
+    <div id="tabs" class="tabs" role="group" aria-label="View" hidden><button data-tab="lesson">Questions with answers</button><button data-tab="past">Past paper order</button></div>
+    <div id="lesson" hidden></div>
     <p id="starter" class="notice" hidden></p>
     <p class="key"><span class="on"></span> Asked in a CBSE exam that year <span class="on sample"></span> Only in a sample or school paper</p>
     <ol id="list"></ol>
